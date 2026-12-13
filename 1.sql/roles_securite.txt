@@ -1,0 +1,18 @@
+-- 1. Création des 3 rôles distincts -----------------------------------------------------------------
+CREATE ROLE IF NOT EXISTS 'ADMIN', 'COMMERCIAL', 'COMPTABLE';
+-- 2. Attribution des droits (GRANT) ----------------------------------------------------------------------
+-- L'administrateur a tous les droits sur la base
+GRANT ALL PRIVILEGES ON facture_devis_DUM.* TO 'ADMIN';
+-- L'application Flask peut lire, ajouter et modifier, mais PAS supprimer les tables (pas de 
+DROP)
+GRANT SELECT, INSERT, UPDATE, DELETE, EXECUTE ON facture_devis_DUM.* TO 'COMMERCIAL';
+-- Le rôle lecture seule (audit / comptable) ne peut que consulter
+GRANT SELECT ON facture_devis_DUM.* TO 'COMPTABLE';
+-- Exemple explicite de REVOKE (retirer le droit de suppression physique sur les factures à 
+l'application)
+REVOKE DELETE ON facture_devis_DUM.factures FROM 'COMMERCIAL';
+-- 3. Création du compte utilisé par Python/Flask (pour ne jamais utiliser 'root') -----------------------
+CREATE USER IF NOT EXISTS 'flask_user'@'localhost' IDENTIFIED BY 'DUMelectronics2026!';
+GRANT 'COMMERCIAL' TO 'flask_user'@'localhost';
+SET DEFAULT ROLE ALL TO 'flask_user'@'localhost';
+FLUSH PRIVILEGES;

@@ -1,0 +1,12 @@
+
+-- 03 indexes non triviaux 
+
+  -- Index 1 : Accélérer la recherche de clients par nom et téléphone (EF-02)
+CREATE INDEX idx_clients_nom_tel ON client(nom_client, telephone);
+-- Index 2 : Accélérer le filtrage des factures par statut et date (EF-15 tableau de bord)
+CREATE INDEX idx_factures_statut_date ON facture(statut, date_emission);
+-- Index 3 : Accélérer la recherche d'articles par famille et désignation (EF-03 / EF-04)
+CREATE INDEX idx_articles_famille_desgn ON article(code_famille, designation);
+
+
+
