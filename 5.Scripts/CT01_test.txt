@@ -1,0 +1,5 @@
+-- preuve de calcul des vues -------------------------------
+
+SELECT * FROM v_totaux_document WHERE Id_document = 1;
+-- Valeurs attendues : 765000 (HT brut) | 15300 (Remise) | 749700 (Net HT) | 144317 (TVA) | 894017 (TTC)
+SELECT * FROM v_reste_a_payer WHERE Id_document BETWEEN 31 AND 48;

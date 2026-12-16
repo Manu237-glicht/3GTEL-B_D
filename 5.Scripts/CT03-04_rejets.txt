@@ -1,0 +1,9 @@
+
+-- 1. Test contrainte CHECK prix catalogue négatif (chk_prix_catalogue_ht) :
+  INSERT INTO ARTICLE VALUES ('ART-ERR', 'Test Erreur', 'BIEN', -500, 'U', 'DEV');
+-- 2. Test contrainte CHECK mode de calcul ligne invalide (chk_mode_calcul) :
+ INSERT INTO LIGNE VALUES (1, 1, 99, 'Ligne invalide', 2, 3, 4, 10000, 'ART-001');
+-- 3. Test contrainte CHECK double remise interdite (chk_montant_remise) :
+ UPDATE DOCUMENT SET taux_remise = 10, montant_remise = 5000 WHERE Id_document = 2;
+-- 4. Test Trigger immuabilité facture émise (RG-15 / trg_doc_before_u) :
+ UPDATE DOCUMENT SET taux_remise = 10 WHERE Id_document = 31;

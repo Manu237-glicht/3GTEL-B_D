@@ -1,0 +1,222 @@
+-- ============================================================================
+-- SCRIPT 04_donnees_test.sql (Validation S3.6 & S3.5)
+-- SGBD : MySQL 
+-- ============================================================================
+SET FOREIGN_KEY_CHECKS = 0;
+TRUNCATE TABLE REGLEMENT;
+TRUNCATE TABLE LIGNE;
+TRUNCATE TABLE SECTION;
+TRUNCATE TABLE AVOIR;
+TRUNCATE TABLE FACTURE;
+TRUNCATE TABLE DEVIS;
+TRUNCATE TABLE DOCUMENT;
+TRUNCATE TABLE ARTICLE;
+TRUNCATE TABLE FAMILLE;
+TRUNCATE TABLE UNITE;
+TRUNCATE TABLE ADRESSE;
+TRUNCATE TABLE CLIENT;
+TRUNCATE TABLE JOURNAL;
+TRUNCATE TABLE UTILISATEUR;
+TRUNCATE TABLE TAUX_TVA;
+TRUNCATE TABLE ENTREPRISE;
+TRUNCATE TABLE COMPTEUR;
+SET FOREIGN_KEY_CHECKS = 1;
+-- 1. PARAMETRAGE DE BASE (ENTREPRISE, TVA, UNITES, COMPTEURS)
+INSERT INTO ENTREPRISE (
+ Id_entreprise, raison_sociale, adresse, coordonnees, email, niu, 
+ logo, cahet, signature, Identifiants_fiscaux, forme_jurique, capital, 
+ activite, conditions_generales, banque, rib, Mobile_money
+) VALUES (
+ 1, 'DIGITAL UNIVERSAL MARKET', 'Odza, Yaoundé, Cameroun', '+237 633000101', 
+ 'contact@DUM.example', 'M012600012345A', '/assets/logo.png', '/assets/cachet.png', 
+ '/assets/signature.png', 'CDI Yaoundé 12 - Régime du fictif', 'SARL', 10000000, 
+ 'Prestations informatiques et événementielles', 
+ 'Paiement à 30 jours. Tout retard entraîne des pénalités légales.', 
+ 'Belle la vie Bank', '10005 00001 01234567890 45 (fictif)', '617001122 / 609001122 (fictif)'
+);
+INSERT INTO TAUX_TVA (code_taux, libelle_taux, taux, date_effet) VALUES
+('TVA_1925', 'normal', 19.25, '2026-01-01'),
+('TVA_0', 'exonere', 0.00, '2026-01-02');
+INSERT INTO UNITE (code_unite, libelle_unite) VALUES
+('U', 'Unité'),
+('FORFAIT', 'Forfait'),
+('JOUR_PERS', 'Jour / Personne'),
+('HEURE', 'Heure'),
+('LOT', 'Lot');
+INSERT INTO COMPTEUR (type_document, annee, prefixe, dernier_numero) VALUES
+('DEVIS', 2026, 'DEV-2026-', 30),
+('FACTURE', 2026, 'FAC-2026-', 18),
+('AVOIR', 2026, 'AV-2026-', 2);
+-- 2. LES 3 UTILISATEURS
+INSERT INTO UTILISATEUR (Id_utilisateur, login, nom_utilisateur, hash_mot_de_passe, role, actif) VALUES
+(1, 'admin', 'Ambah Amougou', '$2b$12$KIX9v8Y7z6W5v4U3t2S1rO9p8Q7r6S5t4U3v2W1x0Y9z8A7b6C5d4', 'ADMIN', 
+TRUE),
+(2, 'comptable', 'Maba lionella', '$2b$12$LMP0w9Z8a7X6w5V4u3T2sP0q9R8s7T6u5V4w3X2y1Z0a9B8c7D6e5', 
+'COMPTABLE', TRUE),
+(3, 'commercial', 'Zoue prince', '$2b$12$MNQ1x0A9b8Y7x6W5v4U3tQ1r0S9t8U7v6W5x4Y3z2A1b0C9d8E7f6', 
+'COMMERCIAL', TRUE);
+-- 3. LES 6 FAMILLES D'ARTICLES
+INSERT INTO FAMILLE (code_famille, libelle_famille) VALUES
+('DEV', 'Développement Logiciel'),
+('INFRA', 'Infrastructure & Réseaux'),
+('FORM', 'Formation Professionnelle'),
+('MAINT', 'Maintenance & Support'),
+('MATERIEL', 'Fourniture Matériel IT'),
+('AUDIT', 'Audit & Conseil');
+-- 4. PROCEDURE TEMPORAIRE POUR GENERER LES VOLUMES EXACTS
+DELIMITER //
+CREATE PROCEDURE sp_generer_donnees_test()
+BEGIN
+ DECLARE i INT DEFAULT 1;
+ DECLARE v_famille VARCHAR(30);
+ DECLARE v_unite VARCHAR(30);
+ DECLARE v_statut VARCHAR(20);
+ DECLARE v_type_client VARCHAR(30);
+ -- A. Génération des 25 Clients et 25 Adresses
+ SET i = 1;
+ WHILE i <= 25 DO
+ IF i <= 15 THEN SET v_type_client = 'morale'; ELSE SET v_type_client = 'physique'; END IF;
+ INSERT INTO CLIENT (Code_client, type_client, nom_client, niu_client, telephone, email, 
+archive)
+ VALUES (
+ i, v_type_client, CONCAT('Client Test ', i, IF(i<=15, ' SARL', '')),
+ CONCAT('M01260000', LPAD(i, 4, '0'), 'Z'),
+ CONCAT('+237 6', LPAD(70000000 + i, 8, '0')),
+ CONCAT('client', i, '@exemple.cm'),
+ IF(i = 25, TRUE, FALSE)
+ );
+ INSERT INTO ADRESSE (Id_adresse, nature_adresse, rue, quartier, ville, boite_postale, 
+Code_client)
+ VALUES (i, 'Principale', CONCAT('Rue ', i), 'Bastos', IF(i % 2 = 0, 'Yaoundé', 'Douala'), 
+CONCAT('BP ', 1000 + i), i);
+ SET i = i + 1;
+ END WHILE;
+ -- B. Génération des 80 Articles (répartis sur les 6 familles)
+ SET i = 1;
+ WHILE i <= 80 DO
+ SET v_famille = ELT((i % 6) + 1, 'DEV', 'INFRA', 'FORM', 'MAINT', 'MATERIEL', 'AUDIT');
+ SET v_unite = IF(v_famille = 'FORM', 'JOUR_PERS', 'U');
+ INSERT INTO ARTICLE (ref_article, designation, nature_article, prix_catalogue_ht, code_unite, 
+code_famille)
+ VALUES (
+ CONCAT('ART-', LPAD(i, 3, '0')),
+ CONCAT('Prestation ou Article Catalogue N°', i),
+ IF(v_famille = 'MATERIEL', 'BIEN', 'SERVICE'),
+ (i * 5000) + 10000,
+ v_unite,
+ v_famille
+ );
+ SET i = i + 1;
+ END WHILE;
+ -- C. Génération des 30 DEVIS (Id_document 1 à 30)
+ -- Le Document 1 correspond exactement au cas CT-01 (Total = 894 017 FCFA)
+ INSERT INTO DOCUMENT (Id_document, numero, type_document, date_creation, date_emission, statut, 
+taux_remise, montant_remise, exonere, motif_exoneration, code_taux, Id_adresse_execution, 
+Id_adresse_facturation, Code_client, Id_utilisateur)
+ VALUES (1, 'DEV-2026-0001', 'DEVIS', '2026-11-10 09:00:00', '2026-11-10 10:00:00', 'ACCEPTE', 2.00, 
+NULL, FALSE, NULL, 'TVA_1925', 1, 1, 1, 3);
+ INSERT INTO DEVIS (Id_document, duree_validite_jours) VALUES (1, 30);
+ INSERT INTO SECTION (Id_document, num_section, titre_section) VALUES (1, 1, 'Lot Principal CT-01');
+ -- Lignes donnant un HT brut de 765 000 FCFA (450 000 + 315 000)
+ INSERT INTO LIGNE (Id_document, num_section, num_ligne, libelle_ligne, quantite, nb_jours, 
+nb_personnes, pu_applique_ht, ref_article) VALUES
+ (1, 1, 1, 'Développement module facturation', 3.00, NULL, NULL, 150000, 'ART-001'),
+ (1, 1, 2, 'Formation équipe (3 jours x 3 pers)', NULL, 3.00, 3.00, 35000, 'ART-003');
+ -- Devis 2 à 30
+ SET i = 2;
+ WHILE i <= 30 DO
+ SET v_statut = ELT((i % 4) + 1, 'BROUILLON', 'ENVOYE', 'ACCEPTE', 'REFUSE');
+ INSERT INTO DOCUMENT (Id_document, numero, type_document, date_creation, date_emission, statut, 
+taux_remise, montant_remise, exonere, motif_exoneration, code_taux, Id_adresse_execution, 
+Id_adresse_facturation, Code_client, Id_utilisateur)
+ VALUES (
+ i,
+ IF(v_statut = 'BROUILLON', NULL, CONCAT('DEV-2026-', LPAD(i, 4, '0'))),
+ 'DEVIS',
+ DATE_ADD('2026-11-01 08:00:00', INTERVAL i DAY),
+ IF(v_statut = 'BROUILLON', NULL, DATE_ADD('2026-11-01 10:00:00', INTERVAL i DAY)),
+ v_statut,
+ IF(i % 5 = 0, 5.00, 0.00),
+ NULL,
+ FALSE, NULL, 'TVA_1925',
+ (i % 25) + 1, (i % 25) + 1, (i % 25) + 1, 3
+ );
+ INSERT INTO DEVIS (Id_document, duree_validite_jours) VALUES (i, 30);
+ INSERT INTO SECTION (Id_document, num_section, titre_section) VALUES (i, 1, 'Prestations 
+standards');
+ INSERT INTO LIGNE (Id_document, num_section, num_ligne, libelle_ligne, quantite, nb_jours, 
+nb_personnes, pu_applique_ht, ref_article)
+ VALUES (i, 1, 1, CONCAT('Ligne devis ', i), 2.00, NULL, NULL, 50000, CONCAT('ART-', LPAD(i, 3, 
+'0')));
+ SET i = i + 1;
+ END WHILE;
+ -- D. Génération de 18 FACTURES (Id_document 31 à 48)
+ SET i = 31;
+ WHILE i <= 48 DO
+ SET v_statut = IF(i <= 40, 'PAYEE', IF(i <= 46, 'PARTIELLEMENT_PAYEE', 'EMISE'));
+ IF i IN (47, 48) THEN SET v_statut = 'ANNULEE_PAR_AVOIR'; END IF;
+ INSERT INTO DOCUMENT (Id_document, numero, type_document, date_creation, date_emission, statut, 
+taux_remise, montant_remise, exonere, motif_exoneration, code_taux, Id_adresse_execution, 
+Id_adresse_facturation, Code_client, Id_utilisateur)
+ VALUES (
+ i,
+ CONCAT('FAC-2026-', LPAD(i - 30, 4, '0')),
+ 'FACTURE',
+ DATE_ADD('2026-11-15 09:00:00', INTERVAL (i - 30) DAY),
+ DATE_ADD('2026-11-15 11:00:00', INTERVAL (i - 30) DAY),
+ v_statut,
+ 0.00, NULL, FALSE, NULL, 'TVA_1925',
+ ((i - 30) % 25) + 1, ((i - 30) % 25) + 1, ((i - 30) % 25) + 1, 2
+ );
+ INSERT INTO FACTURE (Id_document, date_echeance, Id_devis_origine)
+ VALUES (i, DATE_ADD('2026-12-15', INTERVAL (i - 30) DAY), IF(i <= 35, i - 30, NULL));
+ INSERT INTO SECTION (Id_document, num_section, titre_section) VALUES (i, 1, 'Facturation');
+ INSERT INTO LIGNE (Id_document, num_section, num_ligne, libelle_ligne, quantite, nb_jours, 
+nb_personnes, pu_applique_ht, ref_article)
+ VALUES (i, 1, 1, CONCAT('Prestation facturée N°', i - 30), 1.00, NULL, NULL, 100000, 
+CONCAT('ART-', LPAD(i, 3, '0')));
+ SET i = i + 1;
+ END WHILE;
+ -- E. Génération des 2 AVOIRS (Id_document 49 et 50, annulant les factures 47 et 48)
+ SET i = 49;
+ WHILE i <= 50 DO
+ INSERT INTO DOCUMENT (Id_document, numero, type_document, date_creation, date_emission, statut, 
+taux_remise, montant_remise, exonere, motif_exoneration, code_taux, Id_adresse_execution, 
+Id_adresse_facturation, Code_client, Id_utilisateur)
+ VALUES (
+ i,
+ CONCAT('AV-2026-', LPAD(i - 48, 4, '0')),
+ 'AVOIR',
+ '2026-12-01 14:00:00',
+ '2026-12-01 14:30:00',
+ 'EMISE',
+ 0.00, NULL, FALSE, NULL, 'TVA_1925',
+ 1, 1, 1, 2
+ );
+ INSERT INTO AVOIR (Id_document, motif_avoir, Id_facture_origine)
+ VALUES (i, 'Erreur de facturation - Annulation complète', i - 2);
+ INSERT INTO SECTION (Id_document, num_section, titre_section) VALUES (i, 1, 'Avoir');
+ INSERT INTO LIGNE (Id_document, num_section, num_ligne, libelle_ligne, quantite, nb_jours, 
+nb_personnes, pu_applique_ht, ref_article)
+ VALUES (i, 1, 1, 'Annulation prestation', 1.00, NULL, NULL, 100000, 'ART-001');
+ SET i = i + 1;
+ END WHILE;
+ -- F. Génération des 25 REGLEMENTS (sur les factures 31 à 46)
+ SET i = 1;
+ WHILE i <= 25 DO
+ INSERT INTO REGLEMENT (num_reglement, date_reglement, montant, mode_paiement, 
+reference_paiement, Id_document)
+ VALUES (
+ i,
+ DATE_ADD('2026-11-20', INTERVAL i DAY),
+ IF(i <= 10, 119250, 50000),
+ ELT((i % 3) + 1, 'virement', 'mobile_money', 'especes'),
+ CONCAT('REF-PAY-', LPAD(i, 5, '0')),
+ 31 + (i % 16)
+ );
+ SET i = i + 1;
+ END WHILE;
+END //
+DELIMITER ;
+CALL sp_generer_donnees_test();
+DROP PROCEDURE sp_generer_donnees_test;

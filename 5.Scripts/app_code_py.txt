@@ -1,0 +1,49 @@
+import os
+from io import BytesIO
+from flask import Flask, render_template, make_response
+import mysql.connector
+from dotenv import load_dotenv
+from xhtml2pdf import pisa
+load_dotenv()
+app = Flask(__name__)
+def get_db_connection():
+ return mysql.connector.connect(
+ host=os.getenv("DB_HOST"),
+ port=int(os.getenv("DB_PORT", 3306)),
+ database=os.getenv("DB_NAME"),
+ user=os.getenv("DB_USER"),
+ password=os.getenv("DB_PASS"),
+ charset="utf8mb4"
+ )
+@app.route("/")
+def liste_clients():
+ conn = get_db_connection()
+ cursor = conn.cursor(dictionary=True)
+ cursor.execute('''
+ SELECT Code_client, type_client, nom_client, niu_client, telephone, email, archive
+ FROM CLIENT
+ ORDER BY Code_client ASC
+ ''')
+ clients = cursor.fetchall()
+ cursor.close()
+ conn.close()
+ return render_template("clients.html", clients=clients, db_user=os.getenv("DB_USER"))
+@app.route("/pdf-essai")
+def generer_pdf_essai():
+ conn = get_db_connection()
+ cursor = conn.cursor(dictionary=True)
+ cursor.execute("SELECT * FROM ENTREPRISE WHERE Id_entreprise = 1")
+ entreprise = cursor.fetchone()
+ cursor.close()
+ conn.close()
+ html_render = render_template("pdf_essai.html", entreprise=entreprise)
+ pdf_buffer = BytesIO()
+ pisa_status = pisa.CreatePDF(html_render, dest=pdf_buffer)
+ if pisa_status.err:
+  return "Erreur lors de la génération du PDF", 500
+ response = make_response(pdf_buffer.getvalue())
+ response.headers["Content-Type"] = "application/pdf"
+ response.headers["Content-Disposition"] = "inline; filename=test_entete_entreprise.pdf"
+ return response
+if __name__ == "__main__":
+ app.run(debug=True)
