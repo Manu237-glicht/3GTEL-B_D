@@ -1,0 +1,10 @@
+-- =====requetes de comptage/ preuve des volumes====
+
+SELECT 'Clients' AS table_nom, COUNT(*) AS total FROM CLIENT
+UNION ALL SELECT 'Articles', COUNT(*) FROM ARTICLE
+UNION ALL SELECT 'Familles', COUNT(*) FROM FAMILLE
+UNION ALL SELECT 'Devis', COUNT(*) FROM DEVIS
+UNION ALL SELECT 'Factures (hors avoirs)', COUNT(*) FROM FACTURE
+UNION ALL SELECT 'Avoirs', COUNT(*) FROM AVOIR
+UNION ALL SELECT 'Règlements', COUNT(*) FROM REGLEMENT
+UNION ALL SELECT 'Utilisateurs', COUNT(*) FROM UTILISATEUR
