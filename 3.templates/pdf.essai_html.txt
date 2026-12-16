@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+ <meta charset="UTF-8">
+ <style>
+ body { font-family: Helvetica, Arial, sans-serif; font-size: 11pt; color: #1e293b; }
+ .entete { border-bottom: 2px solid #0f172a; padding-bottom: 15px; margin-bottom: 25px; }
+ .titre-entreprise { font-size: 18pt; font-weight: bold; color: #0f172a; margin: 0; }
+ .infos { font-size: 9.5pt; color: #475569; margin-top: 5px; }
+ .box-test { border: 1px solid #94a3b8; background-color: #f1f5f9; padding: 15px; margin-top: 
+20px; }
+ .footer { position: fixed; bottom: 0; width: 100%; font-size: 8.5pt; color: #64748b; border-top: 
+1px solid #cbd5e1; padding-top: 8px; }
+ </style>
+</head>
+<body>
+ <div class="entete">
+ <p class="titre-entreprise">{{ entreprise.raison_sociale }} ({{ entreprise.forme_jurique }})</p>
+ <div class="infos">
+ <strong>Activité :</strong> {{ entreprise.activite }}<br>
+ <strong>Adresse :</strong> {{ entreprise.adresse }} | <strong>Tél :</strong> 
+{{ entreprise.coordonnees }} | <strong>Email :</strong> {{ entreprise.email }}<br>
+ <strong>NIU :</strong> {{ entreprise.niu }} | <strong>Centre fiscal :</strong> 
+{{ entreprise.Identifiants_fiscaux }} | <strong>Capital :</strong> {{ entreprise.capital }} FCFA
+ </div>
+ </div>
+ <h2>Document PDF d'Essai — Validation Jalon R3 (S3.9)</h2>
+ <p>Ce document atteste que l'application Flask communique correctement avec la base de données MySQL 
+via un compte utilisateur restreint et génère un rendu PDF dynamique.</p>
+ <div class="box-test">
+ <strong>Coordonnées bancaires lues en base :</strong><br>
+ Banque : {{ entreprise.banque }}<br>
+ RIB : {{ entreprise.rib }}<br>
+ Mobile Money : {{ entreprise.Mobile_money }}
+ </div>
+ <div class="footer">
+ Conditions générales : {{ entreprise.conditions_generales }}
+ </div>
+</body>
+</html>

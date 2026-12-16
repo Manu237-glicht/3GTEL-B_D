@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+ <meta charset="UTF-8">
+ <title>Validation S3.9 - Liste des Clients</title>
+ <style>
+ body { font-family: Arial, sans-serif; margin: 30px; background: #f8fafc; color: #1e293b; }
+ .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 
+20px; }
+ .badge { background: #dcfce7; color: #166534; padding: 6px 12px; border-radius: 4px; font-weight: 
+bold; }
+ .btn-pdf { background: #0f172a; color: white; padding: 10px 16px; text-decoration: none; border radius: 5px; font-weight: bold; }
+ table { width: 100%; border-collapse: collapse; background: white; }
+ th, td { border: 1px solid #cbd5e1; padding: 10px; text-align: left; }
+ th { background: #e2e8f0; }
+ </style>
+</head>
+<body>
+ <div class="header">
+ <div>
+ <h1>Tranche Verticale S3.9 — Liste des Clients</h1>
+ <span class="badge">Connecté en tant que : {{ db_user }} (Compte restreint)</span>
+ </div>
+ <a href="/pdf-essai" target="_blank" class="btn-pdf">Générer le PDF d'essai (En-tête Base)</a>
+ </div>
+ <table>
+ <thead>
+ <tr>
+ <th>Code</th><th>Type</th><th>Nom / Raison sociale</th>
+ <th>NIU</th><th>Téléphone</th><th>Email</th><th>Statut</th>
+ </tr>
+ </thead>
+ <tbody>
+ {% for c in clients %}
+ <tr>
+ <td>{{ c.Code_client }}</td>
+ <td>{{ c.type_client }}</td>
+ <td><strong>{{ c.nom_client }}</strong></td>
+ <td>{{ c.niu_client or '-' }}</td>
+ <td>{{ c.telephone or '-' }}</td>
+ <td>{{ c.email or '-' }}</td>
+ <td>{{ 'Archivé' if c.archive else 'Actif' }}</td>
+ </tr>
+ {% endfor %}
+ </tbody>
+ </table>
+</body>
+</html>
